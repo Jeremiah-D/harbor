@@ -55,4 +55,23 @@ func TestParseSentinelURL(t *testing.T) {
 	_, err = ParseSentinelURL(url)
 	assert.Error(t, err, "invalid url should return err")
 
+	// negative db index in path should return err
+	url = "redis+sentinel://host1:26379/mymaster/-1"
+	_, err = ParseSentinelURL(url)
+	assert.Error(t, err, "negative db index should return err")
+
+	// negative db index in query should return err
+	url = "redis+sentinel://host1:26379/mymaster?db=-2"
+	_, err = ParseSentinelURL(url)
+	assert.Error(t, err, "negative db query param should return err")
+
+	// empty sentinel address should return err
+	url = "redis+sentinel://host1:26379,/mymaster"
+	_, err = ParseSentinelURL(url)
+	assert.Error(t, err, "empty sentinel address should return err")
+
+	url = "redis+sentinel:///mymaster"
+	_, err = ParseSentinelURL(url)
+	assert.Error(t, err, "missing sentinel address should return err")
+
 }

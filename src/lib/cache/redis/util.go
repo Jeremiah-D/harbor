@@ -47,6 +47,11 @@ func ParseSentinelURL(redisURL string) (*redis.FailoverOptions, error) {
 
 	o.Username, o.Password = getUserPassword(u)
 	o.SentinelAddrs = strings.Split(u.Host, ",")
+	for _, addr := range o.SentinelAddrs {
+		if addr == "" {
+			return nil, errors.Errorf("redis: invalid sentinel address in URL: %s", redisURL)
+		}
+	}
 
 	f := strings.FieldsFunc(u.Path, func(r rune) bool {
 		return r == '/'
@@ -59,7 +64,7 @@ func ParseSentinelURL(redisURL string) (*redis.FailoverOptions, error) {
 		o.DB = defaultDBIndex
 	case 2:
 		o.MasterName = f[0]
-		if o.DB, err = strconv.Atoi(f[1]); err != nil {
+		if o.DB, err = strconv.Atoi(f[1]); err != nil || o.DB < 0 {
 			return nil, errors.Errorf("redis: invalid database number: %q", f[1])
 		}
 	default:
@@ -174,6 +179,9 @@ func setupConnParams(u *url.URL, o *redis.FailoverOptions) (*redis.FailoverOptio
 		db, err := strconv.Atoi(tmp)
 		if err != nil {
 			return nil, fmt.Errorf("redis: invalid database number: %w", err)
+		}
+		if db < 0 {
+			return nil, errors.Errorf("redis: invalid database number: %q", tmp)
 		}
 		o.DB = db
 	}

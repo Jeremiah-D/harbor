@@ -166,7 +166,9 @@ func (c *Configuration) Load(yamlFilePath string, detectEnv bool) error {
 
 	if detectEnv {
 		// Load from env variables
-		c.loadEnvs()
+		if err := c.loadEnvs(); err != nil {
+			return err
+		}
 	}
 
 	// translate redis url if needed
@@ -214,7 +216,7 @@ func GetUIAuthSecret() string {
 }
 
 // Load env variables
-func (c *Configuration) loadEnvs() {
+func (c *Configuration) loadEnvs() error {
 	prot := utils.ReadEnv(jobServiceProtocol)
 	if !utils.IsEmptyStr(prot) {
 		c.Protocol = prot
@@ -262,12 +264,14 @@ func (c *Configuration) loadEnvs() {
 
 	workers := utils.ReadEnv(jobServiceWorkers)
 	if !utils.IsEmptyStr(workers) {
-		if count, err := strconv.Atoi(workers); err == nil {
-			if c.PoolConfig == nil {
-				c.PoolConfig = &PoolConfig{}
-			}
-			c.PoolConfig.WorkerCount = uint(count)
+		count, err := strconv.Atoi(workers)
+		if err != nil || count <= 0 {
+			return fmt.Errorf("invalid %s %q: must be a positive integer", jobServiceWorkers, workers)
 		}
+		if c.PoolConfig == nil {
+			c.PoolConfig = &PoolConfig{}
+		}
+		c.PoolConfig.WorkerCount = uint(count)
 	}
 
 	if c.PoolConfig != nil && c.PoolConfig.Backend == JobServicePoolBackendRedis {
@@ -300,6 +304,7 @@ func (c *Configuration) loadEnvs() {
 			}
 		}
 	}
+	return nil
 }
 
 // Check if the configurations are valid settings.

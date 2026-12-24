@@ -55,6 +55,15 @@ func (suite *ConfigurationTestSuite) TestConfigLoadingInvalidRedisURLDoesNotLeak
 	}
 }
 
+func (suite *ConfigurationTestSuite) TestConfigLoadingRejectsInvalidWorkersEnv() {
+	for _, workers := range []string{"-1", "0", "abc"} {
+		suite.T().Setenv("JOB_SERVICE_POOL_WORKERS", workers)
+		cfg := &Configuration{}
+		err := cfg.Load("../config_test.yml", true)
+		assert.Error(suite.T(), err, "workers=%q should be rejected", workers)
+	}
+}
+
 // TestConfigLoadingSucceed ...
 func (suite *ConfigurationTestSuite) TestConfigLoadingSucceed() {
 	cfg := &Configuration{}
